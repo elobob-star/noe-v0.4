@@ -6,8 +6,8 @@
     - [x] Implement `storeContext` and `fetchDelta` logic
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Redis Caching' (Protocol in workflow.md)
 
-## Phase 2: NATS Pub/Sub Bus
+## Phase 2: NATS Pub/Sub Bus [checkpoint: 4488b0e]
 - [x] Task: Implement NATS Messaging Bus bb04ba5
     - [x] Initialize `nats` connection in `src/bus.ts`
     - [x] Publish tasks and Subscribe to worker results
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: NATS Pub/Sub Bus' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 2: NATS Pub/Sub Bus' (Protocol in workflow.md)
