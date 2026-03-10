@@ -1,0 +1,15 @@
+# Implementation Plan: Implement the Twin Orchestrator DAG Engine
+
+## Phase 1: DAG Modeling & Tree Building
+- [ ] Task: Define the Task Tree DAG interfaces
+    - [ ] Create `src/types.ts` for `TaskNode` and `TaskGraph`
+- [ ] Task: Implement `GLM5Planner` class
+    - [ ] Create `src/planner.ts` containing `GLM5Planner` logic
+- [ ] Task: Conductor - User Manual Verification 'Phase 1: DAG Modeling & Tree Building' (Protocol in workflow.md)
+
+## Phase 2: Async Execution & Aggregation
+- [ ] Task: Implement DAG execution engine
+    - [ ] Update `Orchestrator` to process `TaskGraph` nodes asynchronously
+- [ ] Task: Implement response aggregation
+    - [ ] Merge leaf node results and synthesize final answer
+- [ ] Task: Conductor - User Manual Verification 'Phase 2: Async Execution & Aggregation' (Protocol in workflow.md)
