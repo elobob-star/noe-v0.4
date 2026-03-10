@@ -1,8 +1,8 @@
 # Implementation Plan: Implement the Twin Orchestrator DAG Engine
 
 ## Phase 1: DAG Modeling & Tree Building
-- [ ] Task: Define the Task Tree DAG interfaces
-    - [ ] Create `src/types.ts` for `TaskNode` and `TaskGraph`
+- [x] Task: Define the Task Tree DAG interfaces 40f57ec
+    - [x] Create `src/types.ts` for `TaskNode` and `TaskGraph`
 - [ ] Task: Implement `GLM5Planner` class
     - [ ] Create `src/planner.ts` containing `GLM5Planner` logic
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: DAG Modeling & Tree Building' (Protocol in workflow.md)
