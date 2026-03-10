@@ -1,0 +1,1 @@
+# Project Tracks\n\nThis file tracks all major tracks for the project. Each track has its own detailed plan in its respective folder.\n\n---\n\n- [ ] **Track: Scaffold core RLM Swarm infrastructure and desktop shell**\n  *Link: [./tracks/scaffold_core_20260310/](./tracks/scaffold_core_20260310/)*
