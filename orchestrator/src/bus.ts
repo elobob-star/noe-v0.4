@@ -1,0 +1,53 @@
+import { connect, NatsConnection, StringCodec, Subscription } from "nats";
+
+export class NatsBus {
+  private nc?: NatsConnection;
+  private sc = StringCodec();
+
+  /**
+   * Initialize NATS connection
+   */
+  public async init() {
+    this.nc = await connect({ servers: process.env.NATS_URL || "nats://localhost:4222" });
+    console.log("Connected to NATS");
+  }
+
+  /**
+   * Publish a task payload to a specific topic
+   */
+  public async publishTask(topic: string, payload: any): Promise<void> {
+    if (!this.nc) throw new Error("NATS not connected");
+    this.nc.publish(topic, this.sc.encode(JSON.stringify(payload)));
+  }
+
+  /**
+   * Subscribe to a topic to receive results
+   */
+  public subscribeResults(topic: string, callback: (result: any) => void): Subscription {
+    if (!this.nc) throw new Error("NATS not connected");
+    
+    const sub = this.nc.subscribe(topic);
+    
+    (async () => {
+      for await (const m of sub) {
+        try {
+          const data = JSON.parse(this.sc.decode(m.data));
+          callback(data);
+        } catch (e) {
+          console.error("Failed to parse NATS message", e);
+        }
+      }
+    })();
+
+    return sub;
+  }
+
+  /**
+   * Close NATS connection
+   */
+  public async close() {
+    if (this.nc) {
+      await this.nc.close();
+    }
+  }
+}
