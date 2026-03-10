@@ -1,4 +1,6 @@
 /* Custom styles for Noetic Swarm */
+@reference "./index.css";
+
 @layer base {
   body {
     @apply antialiased text-black bg-white;
