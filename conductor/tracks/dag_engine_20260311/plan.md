@@ -3,8 +3,8 @@
 ## Phase 1: DAG Modeling & Tree Building
 - [x] Task: Define the Task Tree DAG interfaces 40f57ec
     - [x] Create `src/types.ts` for `TaskNode` and `TaskGraph`
-- [ ] Task: Implement `GLM5Planner` class
-    - [ ] Create `src/planner.ts` containing `GLM5Planner` logic
+- [x] Task: Implement `GLM5Planner` class 7c137aa
+    - [x] Create `src/planner.ts` containing `GLM5Planner` logic
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: DAG Modeling & Tree Building' (Protocol in workflow.md)
 
 ## Phase 2: Async Execution & Aggregation
