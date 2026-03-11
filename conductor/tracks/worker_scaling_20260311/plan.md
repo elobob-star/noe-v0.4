@@ -8,8 +8,8 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Standalone Worker Service' (Protocol in workflow.md)
 
 ## Phase 2: Orchestrator Integration
-- [ ] Task: Update Orchestrator to use NATS for task delegation
-    - [ ] Replace direct `ChatJimmyWorker` calls with NATS `publish` and `subscribe` pattern
-- [ ] Task: Multi-worker load testing
-    - [ ] Run 2+ workers and verify parallel execution
+- [x] Task: Update Orchestrator to use NATS for task delegation 0db6c65
+    - [x] Replace direct `ChatJimmyWorker` calls with NATS `publish` and `subscribe` pattern
+- [x] Task: Multi-worker load testing 2475e58
+    - [x] Run 2+ workers and verify parallel execution
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Orchestrator Integration' (Protocol in workflow.md)

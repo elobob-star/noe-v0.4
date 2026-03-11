@@ -4,6 +4,11 @@ import { Orchestrator } from "./orchestrator";
 export const app = express();
 const orchestrator = new Orchestrator("Noetic Main");
 
+// Initialize orchestrator (NATS connection)
+orchestrator.init().catch(err => {
+  console.error("Failed to initialize orchestrator", err);
+});
+
 app.use(express.json());
 
 app.post("/api/chat", async (req: Request, res: Response) => {
@@ -16,6 +21,7 @@ app.post("/api/chat", async (req: Request, res: Response) => {
     const result = await orchestrator.handleRequest(message);
     res.json({ result });
   } catch (error) {
+    console.error("Error handling request", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });

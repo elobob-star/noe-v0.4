@@ -1,12 +1,14 @@
 import request from "supertest";
 import { app } from "./server";
+import { Orchestrator } from "./orchestrator";
 
-// Mock the worker to avoid real network calls during integration testing
-jest.mock("./worker", () => {
+// Mock the whole Orchestrator class
+jest.mock("./orchestrator", () => {
   return {
-    ChatJimmyWorker: jest.fn().mockImplementation(() => {
+    Orchestrator: jest.fn().mockImplementation(() => {
       return {
-        chat: jest.fn().mockResolvedValue("Mocked Worker Result")
+        init: jest.fn().mockResolvedValue(undefined),
+        handleRequest: jest.fn().mockResolvedValue("Mocked Swarm Response")
       };
     })
   };
@@ -19,7 +21,6 @@ describe("HTTP Server", () => {
       .send({ message: "Hello Test" });
     
     expect(response.status).toBe(200);
-    expect(response.body.result).toContain("Processed: Hello Test");
-    expect(response.body.result).toContain("Mocked Worker Result");
+    expect(response.body.result).toBe("Mocked Swarm Response");
   });
 });
