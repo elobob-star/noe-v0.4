@@ -9,9 +9,9 @@
     - [x] Improve timeout handling and error propagation to UI
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Chaos Injection & Monitoring' (Protocol in workflow.md)
 
-## Phase 2: Scenario Testing & Hardening
-- [~] Task: Run "Slow Worker" Chaos Scenario
-    - [~] Verify orchestrator performance under near-timeout latency
-- [~] Task: Run "Zombie Node" Chaos Scenario
-    - [~] Verify task recovery when a worker is killed
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Scenario Testing & Hardening' (Protocol in workflow.md)
+## Phase 2: Scenario Testing & Hardening [checkpoint: aa07137]
+- [x] Task: Run "Slow Worker" Chaos Scenario 1f03ac2
+    - [x] Verify orchestrator performance under near-timeout latency
+- [x] Task: Run "Zombie Node" Chaos Scenario 1f03ac2
+    - [x] Verify task recovery when a worker is killed
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Scenario Testing & Hardening' (Protocol in workflow.md)
