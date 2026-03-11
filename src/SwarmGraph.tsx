@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ReactFlow, Background, Controls, Node, Edge } from '@xyflow/react';
+import useWebSocket from 'react-use-websocket';
 import '@xyflow/react/dist/style.css';
 
 const initialNodes: Node[] = [
@@ -17,28 +18,25 @@ export default function SwarmGraph() {
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
 
-  // Mock real-time state streaming
+  // Connect to the Shadow State Bridge
+  const { lastJsonMessage } = useWebSocket('ws://localhost:8080', {
+    shouldReconnect: (closeEvent) => true,
+  });
+
   useEffect(() => {
-    const timer1 = setTimeout(() => {
-      setNodes((nds) => nds.map(n => n.id === 'root' ? { ...n, data: { label: 'Root Goal (Running)' } } : n));
-      setEdges((eds) => eds.map(e => ({ ...e, animated: true })));
-    }, 1000);
-
-    const timer2 = setTimeout(() => {
-      setNodes((nds) => nds.map(n => n.id.startsWith('leaf') ? { ...n, data: { label: n.data.label.replace('Pending', 'Running') } } : n));
-    }, 2000);
-
-    const timer3 = setTimeout(() => {
-      setNodes((nds) => nds.map(n => ({ ...n, data: { label: n.data.label.replace('Running', 'Complete') } })));
-      setEdges((eds) => eds.map(e => ({ ...e, animated: false })));
-    }, 4000);
-
-    return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-      clearTimeout(timer3);
-    };
-  }, []);
+    if (lastJsonMessage) {
+      const msg = lastJsonMessage as any;
+      console.log('Received Shadow State update:', msg);
+      
+      if (msg.type === 'SWARM_START') {
+        setNodes((nds) => nds.map(n => n.id === 'root' ? { ...n, data: { label: 'Root Goal (Running)' } } : n));
+        setEdges((eds) => eds.map(e => ({ ...e, animated: true })));
+      } else if (msg.type === 'SWARM_COMPLETE') {
+        setNodes((nds) => nds.map(n => ({ ...n, data: { label: n.data.label.replace('Running', 'Complete').replace('Pending', 'Complete') } })));
+        setEdges((eds) => eds.map(e => ({ ...e, animated: false })));
+      }
+    }
+  }, [lastJsonMessage]);
 
   return (
     <div style={{ width: '100%', height: '400px', border: '1px solid #eee', borderRadius: '8px' }}>
