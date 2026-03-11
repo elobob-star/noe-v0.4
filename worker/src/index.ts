@@ -10,8 +10,9 @@ async function run() {
   const nc = await connect({ servers: natsUrl });
   const sc = StringCodec();
   const worker = new DistributedWorker();
+  const CHAOS_MODE = process.env.CHAOS_MODE === "true";
 
-  console.log(`Worker connected to NATS at ${natsUrl}`);
+  console.log(`Worker connected to NATS at ${natsUrl} (Chaos Mode: ${CHAOS_MODE})`);
 
   const sub = nc.subscribe("tasks.chatjimmy");
   (async () => {
@@ -20,12 +21,23 @@ async function run() {
         const payload: TaskPayload = JSON.parse(sc.decode(m.data));
         console.log(`Processing task: ${payload.taskId}`);
         
-        // Extract trace context from NATS headers
+        // --- Chaos Logic ---
+        if (CHAOS_MODE) {
+          const rand = Math.random();
+          if (rand < 0.1) {
+            console.log(`[CHAOS] Simulating 29s delay for task ${payload.taskId}`);
+            await new Promise(resolve => setTimeout(resolve, 29000));
+          } else if (rand < 0.15) {
+            console.log(`[CHAOS] Simulating worker crash for task ${payload.taskId}`);
+            process.exit(1);
+          }
+        }
+        // -------------------
+
         const extractedContext = propagation.extract(context.active(), m.headers, {
           get: (carrier, key) => (carrier as any).get(key)
         });
 
-        // Execute concurrently within the extracted context
         context.with(extractedContext, () => {
           worker.processTask(payload).then((result) => {
             nc.publish("results", sc.encode(JSON.stringify(result)));
