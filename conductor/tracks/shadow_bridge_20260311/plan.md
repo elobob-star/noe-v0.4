@@ -7,9 +7,9 @@
     - [x] Update `SwarmGraph.tsx` to use `useWebsocket` hook
 - [x] Task: Conductor - User Manual Verification 'Phase 1: WebSocket Bridge' (Protocol in workflow.md)
 
-## Phase 2: Live Node Updates
-- [~] Task: Map live events to Graph State
-    - [~] Update node data dynamically as WebSocket messages arrive
-- [~] Task: Pulse/Glow animations for active nodes
-    - [~] Add Tailwind transition classes for 'Running' state
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Live Node Updates' (Protocol in workflow.md)
+## Phase 2: Live Node Updates [checkpoint: 1c529fa]
+- [x] Task: Map live events to Graph State 1c529fa
+    - [x] Update node data dynamically as WebSocket messages arrive
+- [x] Task: Pulse/Glow animations for active nodes 1c529fa
+    - [x] Add Tailwind transition classes for 'Running' state
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Live Node Updates' (Protocol in workflow.md)
