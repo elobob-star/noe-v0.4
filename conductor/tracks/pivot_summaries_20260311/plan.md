@@ -7,8 +7,8 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Token Management & Pivot Triggers' (Protocol in workflow.md)
 
 ## Phase 2: Recursive Summarization
-- [~] Task: Implement Summarizer worker profile
-    - [~] Create a specific system prompt for "Pivot" nodes to compress history
-- [ ] Task: Recursive Depth enforcement
-    - [ ] Add `depth` counter to `TaskNode` and abort if > max_depth
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Recursive Summarization' (Protocol in workflow.md)
+- [x] Task: Implement Summarizer worker profile 1f03ac2
+    - [x] Create a specific system prompt for "Pivot" nodes to compress history
+- [x] Task: Recursive Depth enforcement 1f03ac2
+    - [x] Add `depth` counter to `TaskNode` and abort if > max_depth
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Recursive Summarization' (Protocol in workflow.md)
