@@ -15,7 +15,8 @@
     "express": "^5.2.1",
     "nats": "^2.29.3",
     "redis": "^5.11.0",
-    "uuid": "^13.0.0"
+    "uuid": "^13.0.0",
+    "ws": "^8.19.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
@@ -23,6 +24,7 @@
     "@types/node": "^25.4.0",
     "@types/supertest": "^7.2.0",
     "@types/uuid": "^10.0.0",
+    "@types/ws": "^8.18.1",
     "jest": "^30.3.0",
     "nock": "^14.0.11",
     "supertest": "^7.2.2",
