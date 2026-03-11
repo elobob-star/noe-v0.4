@@ -4,5 +4,3 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Chaos Engineering & Network Resilience**
-  *Link: [./tracks/chaos_resilience_20260311/](./tracks/chaos_resilience_20260311/)*
