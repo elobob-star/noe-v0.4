@@ -1,3 +1,4 @@
+jest.mock("./tracing", () => ({ startTracing: jest.fn() }));
 import request from "supertest";
 import { app } from "./server";
 import { Orchestrator } from "./orchestrator";

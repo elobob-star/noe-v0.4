@@ -3,6 +3,7 @@ startTracing();
 
 import { connect, StringCodec } from "nats";
 import { DistributedWorker, TaskPayload } from "./worker";
+import { propagation, context } from "@opentelemetry/api";
 
 async function run() {
   const natsUrl = process.env.NATS_URL || "nats://localhost:4222";
@@ -11,8 +12,6 @@ async function run() {
   const worker = new DistributedWorker();
 
   console.log(`Worker connected to NATS at ${natsUrl}`);
-
-import { propagation, context } from "@opentelemetry/api";
 
   const sub = nc.subscribe("tasks.chatjimmy");
   (async () => {

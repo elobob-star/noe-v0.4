@@ -1,3 +1,4 @@
+jest.mock("./tracing", () => ({ startTracing: jest.fn() }));
 import WebSocket from "ws";
 import { httpServer, wss } from "./server";
 

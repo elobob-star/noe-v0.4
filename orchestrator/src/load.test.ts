@@ -7,7 +7,8 @@ jest.mock("./bus", () => {
       return {
         init: jest.fn().mockResolvedValue(undefined),
         subscribeResults: jest.fn(),
-        publishTask: jest.fn().mockResolvedValue(undefined)
+        publishTask: jest.fn().mockResolvedValue(undefined),
+        createHeaders: jest.fn().mockReturnValue({})
       };
     })
   };
