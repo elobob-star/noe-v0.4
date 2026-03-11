@@ -6,7 +6,7 @@
     - [x] Check prompt length and flag nodes for summarization
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Token Management & Pivot Triggers' (Protocol in workflow.md)
 
-## Phase 2: Recursive Summarization
+## Phase 2: Recursive Summarization [checkpoint: dbf9d74]
 - [x] Task: Implement Summarizer worker profile 1f03ac2
     - [x] Create a specific system prompt for "Pivot" nodes to compress history
 - [x] Task: Recursive Depth enforcement 1f03ac2
