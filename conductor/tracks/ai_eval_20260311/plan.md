@@ -9,10 +9,10 @@
     - [x] Implement `llm-rubric` assertions for faithfulness
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Eval Framework Setup' (Protocol in workflow.md)
 
-## Phase 2: Planner & Aggregator Evals
+## Phase 2: Planner & Aggregator Evals [checkpoint: b378c0e]
 - [x] Task: Create Planner Eval Suite 8c65032
     - [x] Test `GLM5Planner` with complex goals
     - [x] Assert that generated DAGs contain necessary sub-tasks (relevance)
 - [x] Task: Implement Aggregator Eval 8c65032
     - [x] Verify that final swarm response doesn't lose data from leaf results
-- [~] Task: Conductor - User Manual Verification 'Phase 2: Planner & Aggregator Evals' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Planner & Aggregator Evals' (Protocol in workflow.md)
