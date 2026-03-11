@@ -40,3 +40,23 @@ tests:
         value: "16.5k"
       - type: llm-rubric
         value: "The summary is concise and includes all technical components mentioned."
+
+  # Planner / Task Decomposition suite
+  - vars:
+      query: "Plan a trip to Tokyo including flights and hotels."
+    assert:
+      - type: llm-rubric
+        value: "The response indicates that the goal was decomposed into logical sub-tasks like 'Search for flights' and 'Find hotels'."
+      - type: icontains
+        value: "Results:"
+
+  # Aggregator / Final Synthesis suite
+  - vars:
+      query: "Research the current weather in New York and London and compare them."
+    assert:
+      - type: llm-rubric
+        value: "The final answer synthesizes the data from both cities into a coherent comparison."
+      - type: icontains
+        value: "New York"
+      - type: icontains
+        value: "London"
