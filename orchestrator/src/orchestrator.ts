@@ -2,6 +2,9 @@ import { GLM5Planner } from "./planner";
 import { NatsBus } from "./bus";
 import { TaskGraph, TaskNode } from "./types";
 import { encode } from "gpt-tokenizer";
+import { propagation, context, trace, SpanStatusCode } from "@opentelemetry/api";
+
+const tracer = trace.getTracer("orchestrator-engine");
 
 /**
  * Orchestrator class handles task delegation and swarm coordination.
@@ -55,74 +58,98 @@ export class Orchestrator {
    * @returns A string response from the swarm.
    */
   public async handleRequest(input: string): Promise<string> {
-    // 1. Build the Task Graph
-    const graph = await this.planner.buildTree(input);
-    this.emit("GRAPH_CREATED", { graph });
+    return tracer.startActiveSpan("orchestrator.handleRequest", async (span) => {
+      span.setAttribute("user_prompt", input);
+      try {
+        // 1. Build the Task Graph
+        const graph = await this.planner.buildTree(input);
+        this.emit("GRAPH_CREATED", { graph });
 
-    // 2. Execute the DAG
-    const root = graph.nodes[graph.rootId];
-    return await this.executeNode(root, graph);
+        // 2. Execute the DAG
+        const root = graph.nodes[graph.rootId];
+        const result = await this.executeNode(root, graph);
+        span.setStatus({ code: SpanStatusCode.OK });
+        return result;
+      } catch (error: any) {
+        span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
+        span.recordException(error);
+        throw error;
+      } finally {
+        span.end();
+      }
+    });
   }
 
   private async executeNode(node: TaskNode, graph: TaskGraph): Promise<string> {
-    if (node.depth > this.MAX_DEPTH) {
-      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "failed", message: "Max recursion depth exceeded" });
-      return "Error: Max recursion depth exceeded";
-    }
+    return tracer.startActiveSpan(`node.execute:${node.id}`, { attributes: { "node.name": node.name, "node.depth": node.depth } }, async (span) => {
+      try {
+        if (node.depth > this.MAX_DEPTH) {
+          this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "failed", message: "Max recursion depth exceeded" });
+          span.setStatus({ code: SpanStatusCode.ERROR, message: "Max depth exceeded" });
+          return "Error: Max recursion depth exceeded";
+        }
 
-    if (node.id === graph.rootId) {
-      // Parallel execution for root's children
-      const leafPromises = node.children.map(async (childId) => {
-        const childNode = graph.nodes[childId];
-        return this.executeNode(childNode, graph);
-      });
-      const results = await Promise.all(leafPromises);
-      const aggregated = results.join("\\n\\n");
-      node.result = aggregated;
-      node.status = "completed";
-      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "completed", result: aggregated });
-      return `Processed: ${node.prompt}\\n\\nResults:\\n${aggregated}`;
-    }
+        if (node.id === graph.rootId) {
+          // Parallel execution for root's children
+          const leafPromises = node.children.map(async (childId) => {
+            const childNode = graph.nodes[childId];
+            return this.executeNode(childNode, graph);
+          });
+          const results = await Promise.all(leafPromises);
+          const aggregated = results.join("\\n\\n");
+          node.result = aggregated;
+          node.status = "completed";
+          this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "completed", result: aggregated });
+          return `Processed: ${node.prompt}\\n\\nResults:\\n${aggregated}`;
+        }
 
-    // Individual node execution
-    if (this.shouldPivot(node.prompt)) {
-      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "pivoting", message: "Generating Pivot Summary" });
-      const summary = await this.delegateTask(node.id, node.prompt, "summarizer");
-      node.prompt = `Pivot Summary: ${summary}\\n\\nOriginal Goal: ${node.prompt}`;
-    }
+        // Individual node execution
+        const tokenCount = this.countTokens(node.prompt);
+        span.setAttribute("node.token_count", tokenCount);
 
-    node.status = "running";
-    this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "running" });
-    try {
-      const result = await this.delegateTask(node.id, node.prompt, node.workerType);
-      node.result = result;
-      node.status = "completed";
-      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "completed", result });
-      return result;
-    } catch (error) {
-      node.status = "failed";
-      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "failed" });
-      return "Failed to process node";
-    }
+        if (this.shouldPivot(node.prompt)) {
+          this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "pivoting", message: "Generating Pivot Summary" });
+          const summary = await this.delegateTask(node.id, node.prompt, "summarizer");
+          node.prompt = `Pivot Summary: ${summary}\\n\\nOriginal Goal: ${node.prompt}`;
+          span.setAttribute("node.pivoted", true);
+        }
+
+        node.status = "running";
+        this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "running" });
+        try {
+          const result = await this.delegateTask(node.id, node.prompt, node.workerType);
+          node.result = result;
+          node.status = "completed";
+          this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "completed", result });
+          span.setStatus({ code: SpanStatusCode.OK });
+          return result;
+        } catch (error: any) {
+          node.status = "failed";
+          this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "failed" });
+          span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
+          return "Failed to process node";
+        }
+      } finally {
+        span.end();
+      }
+    });
   }
 
   private countTokens(text: string): number {
     return encode(text).length;
   }
-import { propagation, context } from "@opentelemetry/api";
 
-/**
- * Orchestrator class handles task delegation and swarm coordination.
- */
-export class Orchestrator {
-...
+  private shouldPivot(text: string): boolean {
+    return this.countTokens(text) > this.PIVOT_THRESHOLD;
+  }
+
   /**
    * Delegate a task to the distributed swarm via NATS
    */
   private async delegateTask(nodeId: string, prompt: string, workerType: string): Promise<string> {
     const taskId = Math.random().toString(36).substring(2, 15);
     const topic = workerType === "summarizer" ? "tasks.summarizer" : "tasks.chatjimmy";
-
+    
     // Inject trace context into NATS headers
     const natsHeaders = this.bus.createHeaders();
     propagation.inject(context.active(), natsHeaders, {

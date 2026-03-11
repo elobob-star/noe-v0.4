@@ -12,10 +12,10 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Infrastructure & Core Instrumentation' (Protocol in workflow.md)
 
 ## Phase 2: Context Propagation & DAG Tracing
-- [~] Task: Implement NATS context propagation
-    - [~] Inject trace context into NATS headers in Orchestrator delegation
-    - [ ] Extract trace context from NATS headers in Worker subscription
-- [ ] Task: Add DAG node instrumentation
-    - [ ] Create spans for each `executeNode` call in Orchestrator
+- [x] Task: Implement NATS context propagation 3b1205e
+    - [x] Inject trace context into NATS headers in Orchestrator delegation
+    - [x] Extract trace context from NATS headers in Worker subscription
+- [~] Task: Add DAG node instrumentation
+    - [~] Create spans for each `executeNode` call in Orchestrator
     - [ ] Add token count and worker metadata as span attributes
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Context Propagation & DAG Tracing' (Protocol in workflow.md)
