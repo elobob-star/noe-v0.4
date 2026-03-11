@@ -10,6 +10,7 @@ export class Orchestrator {
   private planner: GLM5Planner;
   private bus: NatsBus;
   private resultsMap: Map<string, (res: any) => void> = new Map();
+  private eventCallback?: (event: any) => void;
 
   /**
    * Initialize a new Orchestrator instance.
@@ -19,6 +20,16 @@ export class Orchestrator {
     this.name = name;
     this.planner = new GLM5Planner();
     this.bus = new NatsBus();
+  }
+
+  public setEventCallback(cb: (event: any) => void) {
+    this.eventCallback = cb;
+  }
+
+  private emit(type: string, data: any) {
+    if (this.eventCallback) {
+      this.eventCallback({ type, ...data });
+    }
   }
 
   /**
@@ -43,6 +54,7 @@ export class Orchestrator {
   public async handleRequest(input: string): Promise<string> {
     // 1. Build the Task Graph
     const graph = await this.planner.buildTree(input);
+    this.emit("GRAPH_CREATED", { graph });
 
     // 2. Execute the DAG (simplified for two levels: root -> leaves)
     const root = graph.nodes[graph.rootId];
@@ -52,13 +64,16 @@ export class Orchestrator {
       const node = graph.nodes[childId];
       if (node.workerType === "chatjimmy") {
         node.status = "running";
+        this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "running" });
         try {
-          const result = await this.delegateTask(node.prompt);
+          const result = await this.delegateTask(childId, node.prompt);
           node.result = result;
           node.status = "completed";
+          this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "completed", result });
           return result;
         } catch (error) {
           node.status = "failed";
+          this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "failed" });
           return "Failed to process node";
         }
       }
@@ -71,6 +86,7 @@ export class Orchestrator {
     const aggregated = leafResults.join("\\n\\n");
     root.result = aggregated;
     root.status = "completed";
+    this.emit("NODE_STATUS_UPDATE", { nodeId: graph.rootId, status: "completed", result: aggregated });
 
     return `Processed: ${root.prompt}\\n\\nResults:\\n${aggregated}`;
   }
@@ -78,7 +94,7 @@ export class Orchestrator {
   /**
    * Delegate a task to the distributed swarm via NATS
    */
-  private async delegateTask(prompt: string): Promise<string> {
+  private async delegateTask(nodeId: string, prompt: string): Promise<string> {
     const taskId = Math.random().toString(36).substring(2, 15);
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {

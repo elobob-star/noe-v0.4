@@ -9,14 +9,6 @@ export const wss = new WebSocketServer({ server: httpServer });
 
 const orchestrator = new Orchestrator("Noetic Main");
 
-// Initialize orchestrator (NATS connection)
-orchestrator.init().then(() => {
-  // Listen for internal swarm events if we had an event emitter, 
-  // for now we'll just log and assume future integration.
-}).catch(err => {
-  console.error("Failed to initialize orchestrator", err);
-});
-
 // Broadcast helper
 export const broadcast = (data: any) => {
   wss.clients.forEach(client => {
@@ -25,6 +17,15 @@ export const broadcast = (data: any) => {
     }
   });
 };
+
+// Initialize orchestrator (NATS connection)
+orchestrator.init().then(() => {
+  orchestrator.setEventCallback((event) => {
+    broadcast(event);
+  });
+}).catch(err => {
+  console.error("Failed to initialize orchestrator", err);
+});
 
 app.use(express.json());
 
@@ -35,14 +36,7 @@ app.post("/api/chat", async (req: Request, res: Response) => {
   }
 
   try {
-    // Notify UI that a request has started
-    broadcast({ type: "SWARM_START", message });
-    
     const result = await orchestrator.handleRequest(message);
-    
-    // Notify UI that a request has finished
-    broadcast({ type: "SWARM_COMPLETE", result });
-    
     res.json({ result });
   } catch (error) {
     console.error("Error handling request", error);
