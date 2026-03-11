@@ -1,3 +1,6 @@
+import { startTracing } from "./tracing";
+startTracing();
+
 import { connect, StringCodec } from "nats";
 import { DistributedWorker, TaskPayload } from "./worker";
 
