@@ -17,6 +17,7 @@ export class Orchestrator {
   private eventCallback?: (event: any) => void;
   private readonly PIVOT_THRESHOLD = 5000;
   private readonly MAX_DEPTH = 3;
+  private readonly MAX_RETRIES = 2;
 
   /**
    * Initialize a new Orchestrator instance.
@@ -90,7 +91,6 @@ export class Orchestrator {
         }
 
         if (node.id === graph.rootId) {
-          // Parallel execution for root's children
           const leafPromises = node.children.map(async (childId) => {
             const childNode = graph.nodes[childId];
             return this.executeNode(childNode, graph);
@@ -103,13 +103,12 @@ export class Orchestrator {
           return `Processed: ${node.prompt}\\n\\nResults:\\n${aggregated}`;
         }
 
-        // Individual node execution
         const tokenCount = this.countTokens(node.prompt);
         span.setAttribute("node.token_count", tokenCount);
 
         if (this.shouldPivot(node.prompt)) {
           this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "pivoting", message: "Generating Pivot Summary" });
-          const summary = await this.delegateTask(node.id, node.prompt, "summarizer");
+          const summary = await this.delegateTaskWithRetry(node.id, node.prompt, "summarizer");
           node.prompt = `Pivot Summary: ${summary}\\n\\nOriginal Goal: ${node.prompt}`;
           span.setAttribute("node.pivoted", true);
         }
@@ -117,7 +116,7 @@ export class Orchestrator {
         node.status = "running";
         this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "running" });
         try {
-          const result = await this.delegateTask(node.id, node.prompt, node.workerType);
+          const result = await this.delegateTaskWithRetry(node.id, node.prompt, node.workerType);
           node.result = result;
           node.status = "completed";
           this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "completed", result });
@@ -125,9 +124,9 @@ export class Orchestrator {
           return result;
         } catch (error: any) {
           node.status = "failed";
-          this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "failed" });
+          this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "failed", error: error.message });
           span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
-          return "Failed to process node";
+          return `Failed to process node: ${error.message}`;
         }
       } finally {
         span.end();
@@ -143,6 +142,23 @@ export class Orchestrator {
     return this.countTokens(text) > this.PIVOT_THRESHOLD;
   }
 
+  private async delegateTaskWithRetry(nodeId: string, prompt: string, workerType: string): Promise<string> {
+    let lastError: Error | null = null;
+    for (let attempt = 0; attempt <= this.MAX_RETRIES; attempt++) {
+      try {
+        if (attempt > 0) {
+          console.log(`[RETRY] Retrying task for node ${nodeId} (Attempt ${attempt})`);
+          this.emit("NODE_STATUS_UPDATE", { nodeId, status: "retrying", message: `Retry attempt ${attempt}` });
+        }
+        return await this.delegateTask(nodeId, prompt, workerType);
+      } catch (error: any) {
+        lastError = error;
+        console.error(`[ERROR] Task delegation failed for node ${nodeId}: ${error.message}`);
+      }
+    }
+    throw lastError || new Error("Unknown error during task delegation");
+  }
+
   /**
    * Delegate a task to the distributed swarm via NATS
    */
@@ -150,7 +166,6 @@ export class Orchestrator {
     const taskId = Math.random().toString(36).substring(2, 15);
     const topic = workerType === "summarizer" ? "tasks.summarizer" : "tasks.chatjimmy";
     
-    // Inject trace context into NATS headers
     const natsHeaders = this.bus.createHeaders();
     propagation.inject(context.active(), natsHeaders, {
       set: (carrier, key, value) => (carrier as any).append(key, value)
@@ -167,7 +182,7 @@ export class Orchestrator {
         if (data.status === "completed") {
           resolve(data.result);
         } else {
-          reject(new Error("Worker failed task"));
+          reject(new Error(data.result || "Worker failed task"));
         }
       });
 
