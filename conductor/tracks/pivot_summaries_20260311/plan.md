@@ -1,9 +1,9 @@
 # Implementation Plan: Pivot Summaries & Recursive Depth
 
 ## Phase 1: Token Management & Pivot Triggers
-- [ ] Task: Integrate `gpt-tokenizer` or similar for precise token counting
-- [ ] Task: Implement Pivot Trigger logic in Orchestrator
-    - [ ] Check prompt length and flag nodes for summarization
+- [x] Task: Integrate `gpt-tokenizer` or similar for precise token counting b0a7b98
+- [x] Task: Implement Pivot Trigger logic in Orchestrator b0a7b98
+    - [x] Check prompt length and flag nodes for summarization
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: Token Management & Pivot Triggers' (Protocol in workflow.md)
 
 ## Phase 2: Recursive Summarization

@@ -4,5 +4,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Pivot Summaries & Recursive Depth**
+- [~] **Track: Pivot Summaries & Recursive Depth**
   *Link: [./tracks/pivot_summaries_20260311/](./tracks/pivot_summaries_20260311/)*
