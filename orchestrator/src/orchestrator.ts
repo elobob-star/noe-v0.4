@@ -1,6 +1,7 @@
 import { GLM5Planner } from "./planner";
 import { NatsBus } from "./bus";
 import { TaskGraph, TaskNode } from "./types";
+import { encode } from "gpt-tokenizer";
 
 /**
  * Orchestrator class handles task delegation and swarm coordination.
@@ -11,6 +12,7 @@ export class Orchestrator {
   private bus: NatsBus;
   private resultsMap: Map<string, (res: any) => void> = new Map();
   private eventCallback?: (event: any) => void;
+  private readonly PIVOT_THRESHOLD = 5000;
 
   /**
    * Initialize a new Orchestrator instance.
@@ -56,12 +58,19 @@ export class Orchestrator {
     const graph = await this.planner.buildTree(input);
     this.emit("GRAPH_CREATED", { graph });
 
-    // 2. Execute the DAG (simplified for two levels: root -> leaves)
+    // 2. Execute the DAG
     const root = graph.nodes[graph.rootId];
     
-    // Execute all leaves in parallel via NATS
     const leafPromises = root.children.map(async (childId) => {
       const node = graph.nodes[childId];
+      
+      // Pivot check
+      if (this.shouldPivot(node.prompt)) {
+        this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "pivoting", message: "Context too large, generating Pivot Summary" });
+        // In Track 6 Phase 2, we would actually trigger a summarization node here.
+        // For now, we'll just flag it.
+      }
+
       if (node.workerType === "chatjimmy") {
         node.status = "running";
         this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "running" });
@@ -89,6 +98,14 @@ export class Orchestrator {
     this.emit("NODE_STATUS_UPDATE", { nodeId: graph.rootId, status: "completed", result: aggregated });
 
     return `Processed: ${root.prompt}\\n\\nResults:\\n${aggregated}`;
+  }
+
+  private countTokens(text: string): number {
+    return encode(text).length;
+  }
+
+  private shouldPivot(text: string): boolean {
+    return this.countTokens(text) > this.PIVOT_THRESHOLD;
   }
 
   /**
