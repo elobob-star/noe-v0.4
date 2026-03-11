@@ -1,5 +1,5 @@
 import { GLM5Planner } from "./planner";
-import { ChatJimmyWorker } from "./worker";
+import { NatsBus } from "./bus";
 import { TaskGraph, TaskNode } from "./types";
 
 /**
@@ -8,7 +8,8 @@ import { TaskGraph, TaskNode } from "./types";
 export class Orchestrator {
   public name: string;
   private planner: GLM5Planner;
-  private worker: ChatJimmyWorker;
+  private bus: NatsBus;
+  private resultsMap: Map<string, (res: any) => void> = new Map();
 
   /**
    * Initialize a new Orchestrator instance.
@@ -17,7 +18,21 @@ export class Orchestrator {
   constructor(name: string) {
     this.name = name;
     this.planner = new GLM5Planner();
-    this.worker = new ChatJimmyWorker();
+    this.bus = new NatsBus();
+  }
+
+  /**
+   * Initialize dependencies (NATS bus)
+   */
+  public async init() {
+    await this.bus.init();
+    this.bus.subscribeResults("results", (data) => {
+      const resolver = this.resultsMap.get(data.taskId);
+      if (resolver) {
+        resolver(data);
+        this.resultsMap.delete(data.taskId);
+      }
+    });
   }
 
   /**
@@ -32,13 +47,13 @@ export class Orchestrator {
     // 2. Execute the DAG (simplified for two levels: root -> leaves)
     const root = graph.nodes[graph.rootId];
     
-    // Execute all leaves in parallel
+    // Execute all leaves in parallel via NATS
     const leafPromises = root.children.map(async (childId) => {
       const node = graph.nodes[childId];
       if (node.workerType === "chatjimmy") {
         node.status = "running";
         try {
-          const result = await this.worker.chat(node.prompt);
+          const result = await this.delegateTask(node.prompt);
           node.result = result;
           node.status = "completed";
           return result;
@@ -58,5 +73,29 @@ export class Orchestrator {
     root.status = "completed";
 
     return `Processed: ${root.prompt}\\n\\nResults:\\n${aggregated}`;
+  }
+
+  /**
+   * Delegate a task to the distributed swarm via NATS
+   */
+  private async delegateTask(prompt: string): Promise<string> {
+    const taskId = Math.random().toString(36).substring(2, 15);
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        this.resultsMap.delete(taskId);
+        reject(new Error("Task timeout"));
+      }, 30000);
+
+      this.resultsMap.set(taskId, (data) => {
+        clearTimeout(timeout);
+        if (data.status === "completed") {
+          resolve(data.result);
+        } else {
+          reject(new Error("Worker failed task"));
+        }
+      });
+
+      this.bus.publishTask("tasks.chatjimmy", { taskId, prompt }).catch(reject);
+    });
   }
 }
