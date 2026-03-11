@@ -1,15 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 import { ReactFlow, Background, Controls, Node, Edge, useNodesState, useEdgesState } from '@xyflow/react';
 import useWebSocket from 'react-use-websocket';
 import '@xyflow/react/dist/style.css';
 
 export default function SwarmGraph() {
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
   // Connect to the Shadow State Bridge
   const { lastJsonMessage } = useWebSocket('ws://localhost:8080', {
-    shouldReconnect: (closeEvent) => true,
+    shouldReconnect: () => true,
   });
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function SwarmGraph() {
             return {
               ...n,
               className,
-              data: { label: `${n.data.label.split(' (')[0]} (${msg.status})` }
+              data: { label: `${(n.data.label as string).split(' (')[0]} (${msg.status})` }
             };
           }
           return n;
