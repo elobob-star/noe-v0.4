@@ -1,0 +1,27 @@
+# promptfooconfig.yaml
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: http
+    config:
+      url: 'http://localhost:8080/api/chat'
+      method: 'POST'
+      headers:
+        'Content-Type': 'application/json'
+      body:
+        message: '{{query}}'
+      responseParser: 'json.result'
+
+tests:
+  - vars:
+      query: "What is the capital of France?"
+    assert:
+      - type: icontains
+        value: "Paris"
+
+  - vars:
+      query: "Summarize the history of Noetic Swarm architecture."
+    assert:
+      - type: llm-rubric
+        value: "The response correctly mentions recursive language models and distributed workers."
