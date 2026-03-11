@@ -1,4 +1,4 @@
-import { connect, NatsConnection, StringCodec, Subscription } from "nats";
+import { connect, NatsConnection, StringCodec, Subscription, headers, MsgHdrs } from "nats";
 
 export class NatsBus {
   private nc?: NatsConnection;
@@ -15,15 +15,15 @@ export class NatsBus {
   /**
    * Publish a task payload to a specific topic
    */
-  public async publishTask(topic: string, payload: any): Promise<void> {
+  public async publishTask(topic: string, payload: any, h?: MsgHdrs): Promise<void> {
     if (!this.nc) throw new Error("NATS not connected");
-    this.nc.publish(topic, this.sc.encode(JSON.stringify(payload)));
+    this.nc.publish(topic, this.sc.encode(JSON.stringify(payload)), { headers: h });
   }
 
   /**
    * Subscribe to a topic to receive results
    */
-  public subscribeResults(topic: string, callback: (result: any) => void): Subscription {
+  public subscribeResults(topic: string, callback: (result: any, h?: MsgHdrs) => void): Subscription {
     if (!this.nc) throw new Error("NATS not connected");
     
     const sub = this.nc.subscribe(topic);
@@ -32,7 +32,7 @@ export class NatsBus {
       for await (const m of sub) {
         try {
           const data = JSON.parse(this.sc.decode(m.data));
-          callback(data);
+          callback(data, m.headers);
         } catch (e) {
           console.error("Failed to parse NATS message", e);
         }
@@ -40,6 +40,13 @@ export class NatsBus {
     })();
 
     return sub;
+  }
+
+  /**
+   * Create NATS headers
+   */
+  public createHeaders(): MsgHdrs {
+    return headers();
   }
 
   /**

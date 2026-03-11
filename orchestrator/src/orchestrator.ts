@@ -109,18 +109,26 @@ export class Orchestrator {
   private countTokens(text: string): number {
     return encode(text).length;
   }
+import { propagation, context } from "@opentelemetry/api";
 
-  private shouldPivot(text: string): boolean {
-    return this.countTokens(text) > this.PIVOT_THRESHOLD;
-  }
-
+/**
+ * Orchestrator class handles task delegation and swarm coordination.
+ */
+export class Orchestrator {
+...
   /**
    * Delegate a task to the distributed swarm via NATS
    */
   private async delegateTask(nodeId: string, prompt: string, workerType: string): Promise<string> {
     const taskId = Math.random().toString(36).substring(2, 15);
     const topic = workerType === "summarizer" ? "tasks.summarizer" : "tasks.chatjimmy";
-    
+
+    // Inject trace context into NATS headers
+    const natsHeaders = this.bus.createHeaders();
+    propagation.inject(context.active(), natsHeaders, {
+      set: (carrier, key, value) => (carrier as any).append(key, value)
+    });
+
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
         this.resultsMap.delete(taskId);
@@ -136,7 +144,7 @@ export class Orchestrator {
         }
       });
 
-      this.bus.publishTask(topic, { taskId, prompt }).catch(reject);
+      this.bus.publishTask(topic, { taskId, prompt }, natsHeaders).catch(reject);
     });
   }
 }

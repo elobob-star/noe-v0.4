@@ -1,6 +1,6 @@
 # Implementation Plan: Swarm Observability (OpenTelemetry & Jaeger)
 
-## Phase 1: Infrastructure & Core Instrumentation
+## Phase 1: Infrastructure & Core Instrumentation [checkpoint: 0a19072]
 - [x] Task: Update infrastructure for Tracing 3592293
     - [x] Add `jaeger` service to `docker-compose.yml`
 - [x] Task: Instrument Orchestrator 4b4ea3b
@@ -9,11 +9,11 @@
 - [x] Task: Instrument Worker d4647b7
     - [x] Install OpenTelemetry dependencies in `worker/`
     - [x] Initialize Tracer in `src/tracing.ts`
-- [ ] Task: Conductor - User Manual Verification 'Phase 1: Infrastructure & Core Instrumentation' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 1: Infrastructure & Core Instrumentation' (Protocol in workflow.md)
 
 ## Phase 2: Context Propagation & DAG Tracing
-- [ ] Task: Implement NATS context propagation
-    - [ ] Inject trace context into NATS headers in Orchestrator delegation
+- [~] Task: Implement NATS context propagation
+    - [~] Inject trace context into NATS headers in Orchestrator delegation
     - [ ] Extract trace context from NATS headers in Worker subscription
 - [ ] Task: Add DAG node instrumentation
     - [ ] Create spans for each `executeNode` call in Orchestrator
