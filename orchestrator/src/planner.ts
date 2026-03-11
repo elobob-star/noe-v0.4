@@ -1,47 +1,63 @@
-import { TaskGraph, TaskNode } from "./types";
+import { TaskGraph } from "./types";
+import axios from "axios";
 
 export class GLM5Planner {
-  /**
-   * Mock implementation of a GLM-5 API call that builds a task tree.
-   */
   public async buildTree(userPrompt: string): Promise<TaskGraph> {
-    const rootNode: TaskNode = {
-      id: "root",
-      name: "Root Goal",
-      prompt: userPrompt,
-      workerType: "glm5",
-      parallel: false,
-      children: ["leaf_1", "leaf_2"],
-      depth: 0
-    };
+    const systemPrompt = `You are the Noetic Swarm Planner. 
+Decompose the user's complex task into a Directed Acyclic Graph (DAG) of subtasks.
+Output ONLY valid JSON matching this schema:
+{
+  "rootId": "string",
+  "nodes": {
+    "node_id": {
+      "id": "node_id",
+      "name": "Task Name",
+      "prompt": "Detailed instruction for the worker",
+      "workerType": "chatjimmy" | "summarizer",
+      "parallel": true,
+      "children": ["child_node_id"],
+      "depth": number
+    }
+  }
+}
+Keep depth to a minimum (0 or 1). Create 2-3 leaf nodes to process the task in parallel.
+Ensure the root node (depth 0) aggregates the results of its children.`;
 
-    const leaf1: TaskNode = {
-      id: "leaf_1",
-      name: "Subtask 1",
-      prompt: "Process first half of " + userPrompt,
-      workerType: "chatjimmy",
-      parallel: true,
-      children: [],
-      depth: 1
-    };
+    console.log("Requesting DAG from GLM-5...");
 
-    const leaf2: TaskNode = {
-      id: "leaf_2",
-      name: "Subtask 2",
-      prompt: "Process second half of " + userPrompt,
-      workerType: "chatjimmy",
-      parallel: true,
-      children: [],
-      depth: 1
-    };
+    try {
+      const response = await axios.post(
+        "https://api.z.ai/api/coding/paas/v4/chat/completions",
+        {
+          model: "glm-5",
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt }
+          ],
+          temperature: 0.2
+        },
+        {
+          headers: {
+            "Authorization": "Bearer f8efa0ca79bd4e3e9e8d28f097600107.1DWeoNdsTOdfoGaG",
+            "Content-Type": "application/json"
+          },
+          timeout: 30000
+        }
+      );
 
-    return {
-      rootId: "root",
-      nodes: {
-        "root": rootNode,
-        "leaf_1": leaf1,
-        "leaf_2": leaf2
+      const content = response.data.choices[0].message.content;
+      
+      // Extract JSON block if surrounded by markdown backticks
+      let jsonStr = content;
+      const match = content.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+      if (match) {
+        jsonStr = match[1];
       }
-    };
+      
+      return JSON.parse(jsonStr) as TaskGraph;
+    } catch (error: any) {
+      console.error("GLM-5 Planner Error:", error?.response?.data || error.message);
+      throw new Error("Failed to generate DAG from GLM-5");
+    }
   }
 }

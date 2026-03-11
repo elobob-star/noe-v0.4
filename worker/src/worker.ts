@@ -22,10 +22,11 @@ export class DistributedWorker {
         result,
         status: "completed"
       };
-    } catch (error) {
+    } catch (error: any) {
+      console.error(`Worker error for task ${payload.taskId}:`, error.message);
       return {
         taskId: payload.taskId,
-        result: "Error processing task",
+        result: "Error processing task: " + error.message,
         status: "failed"
       };
     }
@@ -36,6 +37,7 @@ export class DistributedWorker {
       messages: [{ role: "user", content: prompt }],
       chatOptions: {
         selectedModel: "llama3.1-8B",
+        systemPrompt: "You are an expert sub-agent. Fulfill the user's request accurately and concisely.",
         topK: 8
       },
       attachment: null

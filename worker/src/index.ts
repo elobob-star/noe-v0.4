@@ -35,7 +35,8 @@ async function run() {
         // -------------------
 
         const extractedContext = propagation.extract(context.active(), m.headers, {
-          get: (carrier, key) => (carrier as any).get(key)
+          get: (carrier, key) => (carrier as any)?.get(key),
+          keys: (carrier) => (carrier as any)?.keys() || []
         });
 
         context.with(extractedContext, () => {

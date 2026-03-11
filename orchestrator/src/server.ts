@@ -2,11 +2,13 @@ import { startTracing } from "./tracing";
 startTracing();
 
 import express, { Request, Response } from "express";
+import cors from "cors";
 import { createServer } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { Orchestrator } from "./orchestrator";
 
 export const app = express();
+app.use(cors());
 export const httpServer = createServer(app);
 export const wss = new WebSocketServer({ server: httpServer });
 
