@@ -2,13 +2,14 @@ export interface TaskNode {
   id: string;
   name: string;
   prompt: string;
-  workerType: "chatjimmy" | "glm5" | "custom";
+  workerType: "chatjimmy" | "glm5" | "custom" | "summarizer";
   customScript?: string;
   parallel: boolean;
   children: string[]; // IDs of child nodes
-  status?: "pending" | "running" | "completed" | "failed";
+  status?: "pending" | "running" | "completed" | "failed" | "pivoting";
   result?: string;
   summary?: string;
+  depth: number;
 }
 
 export interface TaskGraph {

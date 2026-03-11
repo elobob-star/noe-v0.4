@@ -3,18 +3,16 @@ import { TaskGraph, TaskNode } from "./types";
 export class GLM5Planner {
   /**
    * Mock implementation of a GLM-5 API call that builds a task tree.
-   * In a real implementation, this would hit the GLM-5 endpoint,
-   * pass a system prompt enforcing a JSON DAG schema, and parse the response.
    */
   public async buildTree(userPrompt: string): Promise<TaskGraph> {
-    // Return a static/mocked DAG for testing the RLM structure
     const rootNode: TaskNode = {
       id: "root",
       name: "Root Goal",
       prompt: userPrompt,
       workerType: "glm5",
       parallel: false,
-      children: ["leaf_1", "leaf_2"]
+      children: ["leaf_1", "leaf_2"],
+      depth: 0
     };
 
     const leaf1: TaskNode = {
@@ -23,7 +21,8 @@ export class GLM5Planner {
       prompt: "Process first half of " + userPrompt,
       workerType: "chatjimmy",
       parallel: true,
-      children: []
+      children: [],
+      depth: 1
     };
 
     const leaf2: TaskNode = {
@@ -32,7 +31,8 @@ export class GLM5Planner {
       prompt: "Process second half of " + userPrompt,
       workerType: "chatjimmy",
       parallel: true,
-      children: []
+      children: [],
+      depth: 1
     };
 
     return {

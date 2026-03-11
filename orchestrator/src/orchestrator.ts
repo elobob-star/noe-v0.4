@@ -13,6 +13,7 @@ export class Orchestrator {
   private resultsMap: Map<string, (res: any) => void> = new Map();
   private eventCallback?: (event: any) => void;
   private readonly PIVOT_THRESHOLD = 5000;
+  private readonly MAX_DEPTH = 3;
 
   /**
    * Initialize a new Orchestrator instance.
@@ -60,44 +61,49 @@ export class Orchestrator {
 
     // 2. Execute the DAG
     const root = graph.nodes[graph.rootId];
-    
-    const leafPromises = root.children.map(async (childId) => {
-      const node = graph.nodes[childId];
-      
-      // Pivot check
-      if (this.shouldPivot(node.prompt)) {
-        this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "pivoting", message: "Context too large, generating Pivot Summary" });
-        // In Track 6 Phase 2, we would actually trigger a summarization node here.
-        // For now, we'll just flag it.
-      }
+    return await this.executeNode(root, graph);
+  }
 
-      if (node.workerType === "chatjimmy") {
-        node.status = "running";
-        this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "running" });
-        try {
-          const result = await this.delegateTask(childId, node.prompt);
-          node.result = result;
-          node.status = "completed";
-          this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "completed", result });
-          return result;
-        } catch (error) {
-          node.status = "failed";
-          this.emit("NODE_STATUS_UPDATE", { nodeId: childId, status: "failed" });
-          return "Failed to process node";
-        }
-      }
-      return "";
-    });
+  private async executeNode(node: TaskNode, graph: TaskGraph): Promise<string> {
+    if (node.depth > this.MAX_DEPTH) {
+      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "failed", message: "Max recursion depth exceeded" });
+      return "Error: Max recursion depth exceeded";
+    }
 
-    const leafResults = await Promise.all(leafPromises);
+    if (node.id === graph.rootId) {
+      // Parallel execution for root's children
+      const leafPromises = node.children.map(async (childId) => {
+        const childNode = graph.nodes[childId];
+        return this.executeNode(childNode, graph);
+      });
+      const results = await Promise.all(leafPromises);
+      const aggregated = results.join("\\n\\n");
+      node.result = aggregated;
+      node.status = "completed";
+      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "completed", result: aggregated });
+      return `Processed: ${node.prompt}\\n\\nResults:\\n${aggregated}`;
+    }
 
-    // 3. Aggregate results
-    const aggregated = leafResults.join("\\n\\n");
-    root.result = aggregated;
-    root.status = "completed";
-    this.emit("NODE_STATUS_UPDATE", { nodeId: graph.rootId, status: "completed", result: aggregated });
+    // Individual node execution
+    if (this.shouldPivot(node.prompt)) {
+      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "pivoting", message: "Generating Pivot Summary" });
+      const summary = await this.delegateTask(node.id, node.prompt, "summarizer");
+      node.prompt = `Pivot Summary: ${summary}\\n\\nOriginal Goal: ${node.prompt}`;
+    }
 
-    return `Processed: ${root.prompt}\\n\\nResults:\\n${aggregated}`;
+    node.status = "running";
+    this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "running" });
+    try {
+      const result = await this.delegateTask(node.id, node.prompt, node.workerType);
+      node.result = result;
+      node.status = "completed";
+      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "completed", result });
+      return result;
+    } catch (error) {
+      node.status = "failed";
+      this.emit("NODE_STATUS_UPDATE", { nodeId: node.id, status: "failed" });
+      return "Failed to process node";
+    }
   }
 
   private countTokens(text: string): number {
@@ -111,8 +117,10 @@ export class Orchestrator {
   /**
    * Delegate a task to the distributed swarm via NATS
    */
-  private async delegateTask(nodeId: string, prompt: string): Promise<string> {
+  private async delegateTask(nodeId: string, prompt: string, workerType: string): Promise<string> {
     const taskId = Math.random().toString(36).substring(2, 15);
+    const topic = workerType === "summarizer" ? "tasks.summarizer" : "tasks.chatjimmy";
+    
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
         this.resultsMap.delete(taskId);
@@ -128,7 +136,7 @@ export class Orchestrator {
         }
       });
 
-      this.bus.publishTask("tasks.chatjimmy", { taskId, prompt }).catch(reject);
+      this.bus.publishTask(topic, { taskId, prompt }).catch(reject);
     });
   }
 }
