@@ -1,3 +1,6 @@
+import { startTracing } from "./tracing";
+startTracing();
+
 import express, { Request, Response } from "express";
 import { createServer } from "http";
 import { WebSocketServer, WebSocket } from "ws";
