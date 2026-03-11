@@ -47,6 +47,10 @@ app.post("/api/chat", async (req: Request, res: Response) => {
 wss.on("connection", (ws) => {
   console.log("UI Client connected via WebSocket");
   ws.send(JSON.stringify({ type: "CONNECTED", message: "Shadow State Bridge Active" }));
+  
+  ws.on("error", (error) => {
+    console.error("WebSocket Error:", error);
+  });
 });
 
 const PORT = process.env.PORT || 8080;

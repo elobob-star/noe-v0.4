@@ -12,12 +12,19 @@ async function run() {
   const sub = nc.subscribe("tasks.chatjimmy");
   (async () => {
     for await (const m of sub) {
-      const payload: TaskPayload = JSON.parse(sc.decode(m.data));
-      console.log(`Processing task: ${payload.taskId}`);
-      
-      const result = await worker.processTask(payload);
-      
-      nc.publish("results", sc.encode(JSON.stringify(result)));
+      try {
+        const payload: TaskPayload = JSON.parse(sc.decode(m.data));
+        console.log(`Processing task: ${payload.taskId}`);
+        
+        // Execute concurrently without awaiting in the NATS loop
+        worker.processTask(payload).then((result) => {
+          nc.publish("results", sc.encode(JSON.stringify(result)));
+        }).catch((err) => {
+          console.error(`Error processing task ${payload.taskId}:`, err);
+        });
+      } catch (err) {
+        console.error("Error decoding NATS message", err);
+      }
     }
   })();
 }

@@ -42,7 +42,8 @@ export class DistributedWorker {
     };
 
     const response = await axios.post(this.baseUrl, payload, {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
+      timeout: 25000 // 25 seconds timeout to fail fast before orchestrator gives up
     });
 
     const rawText = response.data;
