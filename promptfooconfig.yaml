@@ -25,3 +25,18 @@ tests:
     assert:
       - type: llm-rubric
         value: "The response correctly mentions recursive language models and distributed workers."
+
+  # Summarization specific suite
+  - vars:
+      query: "Summarize this technical spec: The system uses GLM-5 for orchestration, NATS for messaging, and Redis for caching context. It targets 16.5k t/s throughput."
+    assert:
+      - type: icontains
+        value: "GLM-5"
+      - type: icontains
+        value: "NATS"
+      - type: icontains
+        value: "Redis"
+      - type: icontains
+        value: "16.5k"
+      - type: llm-rubric
+        value: "The summary is concise and includes all technical components mentioned."
